@@ -45,3 +45,5 @@
 .clangd
 
 build/
+
+*.ncu-rep

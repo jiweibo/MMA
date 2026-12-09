@@ -47,3 +47,6 @@
 build/
 
 *.ncu-rep
+*.pyc
+
+__pychache__/

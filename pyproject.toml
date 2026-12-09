@@ -1,0 +1,7 @@
+[project]
+name = "mma"
+version = "0.1.0"
+description = "mma kernels"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []

@@ -1,14 +1,19 @@
-"""CuTe DSL implementation adapter.
-
-Import the existing CuTe DSL implementation and expose run(x, out).
-Do not duplicate the kernel here.
-"""
-from importlib import import_module
-_MODULE = "kernels.softmax.bf16_softmax_cute"
+"""CuTe DSL wrapper. Point MODULE_PATH/FUNCTION at the existing kernel wrapper."""
+import importlib.util
+from pathlib import Path
+_MODULE_PATH = "kernels/softmax/bf16_softmax_cute.py"
 _FUNCTION = "softmax"
 _impl = None
-def run(x,out):
+def _load():
     global _impl
-    if _impl is None: _impl=getattr(import_module(_MODULE),_FUNCTION)
-    result=_impl(x,out)
+    if _impl is None:
+        root=Path(__file__).resolve().parents[3]
+        path=root/_MODULE_PATH
+        spec=importlib.util.spec_from_file_location("mma_bf16_softmax_cute",path)
+        if spec is None or spec.loader is None: raise ImportError(path)
+        module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+        _impl=getattr(module,_FUNCTION)
+    return _impl
+def run(x,out):
+    result=_load()(x,out)
     return out if result is None else result

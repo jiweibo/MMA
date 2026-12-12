@@ -1,8 +1,48 @@
 {
-  "hardware":{"name":"h20","compute_capability":[9,0],"strict":false,"cuda_arch":"9.0"},
-  "implementations":["cuda","cute","triton","tilelang"],
-  "shapes":[[1,256],[5,512],[4096,1024],[32768,2048]],
-  "warmup":20,"samples":30,"rounds":5,"graph_repeats":50,"cuda_graph":true,
-  "atol":0.002,"rtol":0.02,"seed":20261213,
-  "primary_shape":[4096,1024],"output_dir":"results"
+  "hardware": {
+    "name": "h20",
+    "compute_capability": [
+      9,
+      0
+    ],
+    "strict": false,
+    "cuda_arch": "9.0"
+  },
+  "implementations": [
+    "cuda",
+    "cute",
+    "triton",
+    "tilelang"
+  ],
+  "shapes": [
+    [
+      1,
+      256
+    ],
+    [
+      5,
+      512
+    ],
+    [
+      4096,
+      1024
+    ],
+    [
+      32768,
+      2048
+    ]
+  ],
+  "warmup": 20,
+  "samples": 30,
+  "rounds": 5,
+  "graph_repeats": 50,
+  "cuda_graph": true,
+  "atol": 0.002,
+  "rtol": 0.02,
+  "seed": 20261213,
+  "primary_shape": [
+    4096,
+    1024
+  ],
+  "output_dir": "benchmarks/gpu_kernel_bench/results"
 }

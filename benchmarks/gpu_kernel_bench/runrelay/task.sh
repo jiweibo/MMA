@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 PROFILE="${1:?profile}"; MODE="${2:?mode}"
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$ROOT"
 CONFIG="benchmarks/gpu_kernel_bench/configs/$PROFILE.json"
 case "$MODE" in

@@ -17,7 +17,8 @@ def main():
     p.add_argument("--list", action="store_true")
     args = p.parse_args()
     cfg_path = Path(args.config)
-    if not cfg_path.is_absolute():\n        cfg_path = cfg_path.resolve() if cfg_path.exists() else (Path(__file__).parent / cfg_path).resolve()
+    if not cfg_path.is_absolute():
+        cfg_path = cfg_path.resolve() if cfg_path.exists() else (Path(__file__).parent / cfg_path).resolve()
     cfg = json.loads(cfg_path.read_text())
     names = args.only or cfg["implementations"]
     if args.list:

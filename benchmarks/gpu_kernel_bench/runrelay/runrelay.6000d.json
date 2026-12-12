@@ -1,10 +1,86 @@
 {
-  "project":"mma-gpu-bench-6000d","host":"REPLACE_WITH_SSH_ALIAS",
-  "include":["benchmarks/gpu_kernel_bench/","kernels/softmax/"],
-  "inspect_env":["CUDA_VISIBLE_DEVICES","TORCH_CUDA_ARCH_LIST"],
-  "tasks":{
-    "preflight":{"cwd":"benchmarks/gpu_kernel_bench","command":["bash","runrelay/task.sh","6000d","preflight"],"env":{"CUDA_VISIBLE_DEVICES":"REPLACE_WITH_GPU_UUID"}},
-    "bench":{"cwd":"benchmarks/gpu_kernel_bench","command":["bash","runrelay/task.sh","6000d","bench"],"env":{"CUDA_VISIBLE_DEVICES":"REPLACE_WITH_GPU_UUID"},"resources":["gpu:REPLACE_WITH_GPU_UUID"],"resource_wait":120,"artifacts":["results/**/*.json","results/**/*.csv"]},
-    "ncu-cute":{"cwd":"benchmarks/gpu_kernel_bench","command":["bash","runrelay/task.sh","6000d","ncu-cute"],"env":{"CUDA_VISIBLE_DEVICES":"REPLACE_WITH_GPU_UUID"},"resources":["gpu:REPLACE_WITH_GPU_UUID"],"resource_wait":120,"artifacts":["results/ncu/**/*"]}
+  "project": "mma-gpu-bench-6000d",
+  "host": "REPLACE_WITH_SSH_ALIAS",
+  "include": [
+    "benchmarks/gpu_kernel_bench/",
+    "kernels/softmax/"
+  ],
+  "inspect_env": [
+    "CUDA_VISIBLE_DEVICES",
+    "TORCH_CUDA_ARCH_LIST"
+  ],
+  "tasks": {
+    "preflight": {
+      "cwd": "benchmarks/gpu_kernel_bench",
+      "command": [
+        "bash",
+        "runrelay/task.sh",
+        "6000d",
+        "preflight"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "REPLACE_WITH_GPU_UUID"
+      }
+    },
+    "bench": {
+      "cwd": "benchmarks/gpu_kernel_bench",
+      "command": [
+        "bash",
+        "runrelay/task.sh",
+        "6000d",
+        "bench"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "REPLACE_WITH_GPU_UUID"
+      },
+      "resources": [
+        "gpu:REPLACE_WITH_GPU_UUID"
+      ],
+      "resource_wait": 120,
+      "artifacts": [
+        "results/**/*.json",
+        "results/**/*.csv"
+      ]
+    },
+    "ncu-cute": {
+      "command": [
+        "bash",
+        "benchmarks/gpu_kernel_bench/runrelay/task.sh",
+        "6000d",
+        "ncu",
+        "cute",
+        "4096x1024"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "REPLACE_WITH_GPU_UUID"
+      },
+      "resources": [
+        "gpu:REPLACE_WITH_GPU_UUID"
+      ],
+      "resource_wait": 120,
+      "artifacts": [
+        "benchmarks/gpu_kernel_bench/results/ncu/**/*"
+      ]
+    },
+    "ncu-cuda": {
+      "command": [
+        "bash",
+        "benchmarks/gpu_kernel_bench/runrelay/task.sh",
+        "6000d",
+        "ncu",
+        "cuda",
+        "4096x1024"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "REPLACE_WITH_GPU_UUID"
+      },
+      "resources": [
+        "gpu:REPLACE_WITH_GPU_UUID"
+      ],
+      "resource_wait": 120,
+      "artifacts": [
+        "benchmarks/gpu_kernel_bench/results/ncu/**/*"
+      ]
+    }
   }
 }

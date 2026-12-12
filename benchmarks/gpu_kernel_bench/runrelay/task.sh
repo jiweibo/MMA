@@ -2,7 +2,7 @@
 set -euo pipefail
 PROFILE="${1:?profile}"; MODE="${2:?mode}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-export PYTHONPATH="$(cd "$ROOT/../../.." && pwd):${PYTHONPATH:-}"
+export PYTHONPATH="$(cd "$ROOT/../.." && pwd):${PYTHONPATH:-}"
 cd "$ROOT"
 CFG="configs/$PROFILE.json"
 python -m benchmarks.gpu_kernel_bench.gkbench.cli validate --config "$CFG"

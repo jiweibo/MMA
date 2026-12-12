@@ -13,6 +13,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--config", default="configs/h20.json")
     p.add_argument("--only", nargs="*", help="implementation names")
+    p.add_argument("--shape", help="run one MxN shape, e.g. 4096x1024")
     p.add_argument("--list", action="store_true")
     args = p.parse_args()
     cfg_path = Path(args.config)

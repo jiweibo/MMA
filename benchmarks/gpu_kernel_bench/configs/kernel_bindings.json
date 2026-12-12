@@ -1,0 +1,7 @@
+{
+  "cuda_cpp": {"kind":"torch_extension","sources":["kernels/softmax/replace_with_bf16_cuda.cu"],
+    "module_name":"mma_bf16_softmax_cuda","function":"bf16_softmax","call_style":"inplace",
+    "extra_cuda_cflags":["-O3","-lineinfo"],"extra_cflags":["-O3","-std=c++17"]},
+  "cute_dsl": {"kind":"python_module","module_path":"kernels/softmax/replace_with_bf16_cute.py",
+    "function":"softmax","call_style":"inplace"}
+}

@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "experiment": "bf16-softmax-cute-vs-cuda",
+  "bindings_file": "kernel_bindings.json",
+  "output_dir": "results",
+  "hardware": {"profile": "6000d", "expected_name_regex": "6000D|RTX 6000", "expected_compute_capability": [12, 0], "cuda_arch": "12.0", "strict_device_match": false},
+  "benchmark": {"input_dtype": "bfloat16", "output_dtype": "bfloat16", "accum_dtype": "float32",
+    "shapes": [{"m":1,"n":256},{"m":5,"n":512},{"m":4096,"n":1024},{"m":32768,"n":2048}],
+    "warmup":20,"samples":30,"rounds":5,"graph_repeats":50,"use_cuda_graph":true,
+    "atol":0.002,"rtol":0.02,"seed":20261212,"primary_shape":{"m":4096,"n":1024}}
+}

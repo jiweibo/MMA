@@ -48,7 +48,7 @@ python benchmarks/softmax/benchmark.py --shapes 1x256 4096x1024
 python benchmarks/softmax/benchmark.py --only cuda cute triton tilelang
 ```
 
-Triton 和 TileLang 文件提供可直接运行的基础实现；优化版本直接在对应文件内修改。CUDA C++ 源码嵌入 cuda.py，CuTe DSL kernel 放在 cute.py。
+Triton 和 TileLang 文件提供简洁的基础实现，首次调用由对应框架 JIT 编译；本 PR 未在目标 GPU 上验证它们的工具链兼容性。优化版本直接在对应文件内修改。CUDA C++ 源码嵌入 cuda.py，CuTe DSL kernel 放在 cute.py。
 
 ## 对比口径
 

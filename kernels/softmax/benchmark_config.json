@@ -1,0 +1,54 @@
+{
+  "experiment": "bf16-softmax",
+  "implementations": [
+    "cuda.softmax",
+    "cuda.block_per_row",
+    "cute.softmax",
+    "torch.softmax"
+  ],
+  "shapes": [
+    [
+      1,
+      256
+    ],
+    [
+      5,
+      512
+    ],
+    [
+      7,
+      1024
+    ],
+    [
+      9,
+      2048
+    ],
+    [
+      4096,
+      256
+    ],
+    [
+      4096,
+      1024
+    ],
+    [
+      32768,
+      2048
+    ]
+  ],
+  "primary_shape": [
+    4096,
+    1024
+  ],
+  "device": 0,
+  "warmup": 20,
+  "launches": 50,
+  "samples": 15,
+  "rounds": 5,
+  "timing": "graph",
+  "atol": 0.002,
+  "rtol": 0.02,
+  "mass_atol": 0.005,
+  "seed": 2026,
+  "output_dir": "kernels/softmax/results"
+}

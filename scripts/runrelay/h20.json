@@ -1,0 +1,233 @@
+{
+  "project": "mma-softmax-bench-h20",
+  "host": "REPLACE_WITH_SSH_ALIAS",
+  "include": [
+    "kernels/softmax/",
+    "common/",
+    "scripts/runrelay/"
+  ],
+  "inspect_env": [
+    "CUDA_VISIBLE_DEVICES",
+    "TORCH_CUDA_ARCH_LIST",
+    "CUTE_DSL_ARCH",
+    "MMA_GPU_PROFILE"
+  ],
+  "tasks": {
+    "preflight": {
+      "command": [
+        "bash",
+        "scripts/runrelay/run.sh",
+        "h20",
+        "preflight"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "GPU-REPLACE_WITH_UUID",
+        "TORCH_CUDA_ARCH_LIST": "9.0",
+        "CUTE_DSL_ARCH": "sm_90",
+        "MMA_GPU_PROFILE": "h20"
+      }
+    },
+    "bench": {
+      "command": [
+        "bash",
+        "scripts/runrelay/run.sh",
+        "h20",
+        "bench"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "GPU-REPLACE_WITH_UUID",
+        "TORCH_CUDA_ARCH_LIST": "9.0",
+        "CUTE_DSL_ARCH": "sm_90",
+        "MMA_GPU_PROFILE": "h20"
+      },
+      "resources": [
+        "gpu:GPU-REPLACE_WITH_UUID"
+      ],
+      "resource_wait": 120,
+      "artifacts": [
+        "kernels/softmax/results/**/*.json",
+        "kernels/softmax/results/**/*.csv"
+      ]
+    },
+    "ncu-cuda": {
+      "command": [
+        "bash",
+        "scripts/runrelay/run.sh",
+        "h20",
+        "profile",
+        "cuda.softmax",
+        "4096x1024"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "GPU-REPLACE_WITH_UUID",
+        "TORCH_CUDA_ARCH_LIST": "9.0",
+        "CUTE_DSL_ARCH": "sm_90",
+        "MMA_GPU_PROFILE": "h20"
+      },
+      "resources": [
+        "gpu:GPU-REPLACE_WITH_UUID"
+      ],
+      "resource_wait": 120,
+      "artifacts": [
+        "kernels/softmax/results/ncu/**/*"
+      ]
+    },
+    "ncu-cute": {
+      "command": [
+        "bash",
+        "scripts/runrelay/run.sh",
+        "h20",
+        "profile",
+        "cute.softmax",
+        "4096x1024"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "GPU-REPLACE_WITH_UUID",
+        "TORCH_CUDA_ARCH_LIST": "9.0",
+        "CUTE_DSL_ARCH": "sm_90",
+        "MMA_GPU_PROFILE": "h20"
+      },
+      "resources": [
+        "gpu:GPU-REPLACE_WITH_UUID"
+      ],
+      "resource_wait": 120,
+      "artifacts": [
+        "kernels/softmax/results/ncu/**/*"
+      ]
+    },
+    "ncu-triton": {
+      "command": [
+        "bash",
+        "scripts/runrelay/run.sh",
+        "h20",
+        "profile",
+        "triton.softmax",
+        "4096x1024"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "GPU-REPLACE_WITH_UUID",
+        "TORCH_CUDA_ARCH_LIST": "9.0",
+        "CUTE_DSL_ARCH": "sm_90",
+        "MMA_GPU_PROFILE": "h20"
+      },
+      "resources": [
+        "gpu:GPU-REPLACE_WITH_UUID"
+      ],
+      "resource_wait": 120,
+      "artifacts": [
+        "kernels/softmax/results/ncu/**/*"
+      ]
+    },
+    "ncu-tilelang": {
+      "command": [
+        "bash",
+        "scripts/runrelay/run.sh",
+        "h20",
+        "profile",
+        "tilelang.softmax",
+        "4096x1024"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "GPU-REPLACE_WITH_UUID",
+        "TORCH_CUDA_ARCH_LIST": "9.0",
+        "CUTE_DSL_ARCH": "sm_90",
+        "MMA_GPU_PROFILE": "h20"
+      },
+      "resources": [
+        "gpu:GPU-REPLACE_WITH_UUID"
+      ],
+      "resource_wait": 120,
+      "artifacts": [
+        "kernels/softmax/results/ncu/**/*"
+      ]
+    },
+    "ncu-cuda-block-per-row": {
+      "command": [
+        "bash",
+        "scripts/runrelay/run.sh",
+        "h20",
+        "profile",
+        "cuda.block_per_row",
+        "4096x1024"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "GPU-REPLACE_WITH_UUID",
+        "TORCH_CUDA_ARCH_LIST": "9.0",
+        "CUTE_DSL_ARCH": "sm_90",
+        "MMA_GPU_PROFILE": "h20"
+      },
+      "resources": [
+        "gpu:GPU-REPLACE_WITH_UUID"
+      ],
+      "resource_wait": 120,
+      "artifacts": [
+        "kernels/softmax/results/ncu/**/*"
+      ]
+    },
+    "build": {
+      "command": [
+        "bash",
+        "scripts/runrelay/run.sh",
+        "h20",
+        "build"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "GPU-REPLACE_WITH_UUID",
+        "TORCH_CUDA_ARCH_LIST": "9.0",
+        "CUTE_DSL_ARCH": "sm_90",
+        "MMA_GPU_PROFILE": "h20"
+      },
+      "resources": [
+        "gpu:GPU-REPLACE_WITH_UUID"
+      ],
+      "resource_wait": 120,
+      "artifacts": [
+        "kernels/softmax/results/**/*.json"
+      ]
+    },
+    "check": {
+      "command": [
+        "bash",
+        "scripts/runrelay/run.sh",
+        "h20",
+        "check"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "GPU-REPLACE_WITH_UUID",
+        "TORCH_CUDA_ARCH_LIST": "9.0",
+        "CUTE_DSL_ARCH": "sm_90",
+        "MMA_GPU_PROFILE": "h20"
+      },
+      "resources": [
+        "gpu:GPU-REPLACE_WITH_UUID"
+      ],
+      "resource_wait": 120,
+      "artifacts": [
+        "kernels/softmax/results/**/*.json"
+      ]
+    },
+    "ncu-torch": {
+      "command": [
+        "bash",
+        "scripts/runrelay/run.sh",
+        "h20",
+        "profile",
+        "torch.softmax",
+        "4096x1024"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "GPU-REPLACE_WITH_UUID",
+        "TORCH_CUDA_ARCH_LIST": "9.0",
+        "CUTE_DSL_ARCH": "sm_90",
+        "MMA_GPU_PROFILE": "h20"
+      },
+      "resources": [
+        "gpu:GPU-REPLACE_WITH_UUID"
+      ],
+      "resource_wait": 120,
+      "artifacts": [
+        "kernels/softmax/results/ncu/**/*"
+      ]
+    }
+  }
+}

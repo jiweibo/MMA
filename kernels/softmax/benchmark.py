@@ -102,11 +102,10 @@ def create_inputs(torch, shape, device, generator):
     rows, columns = shape
     x = torch.empty((rows, columns), device=device, dtype=torch.bfloat16)
     x.normal_(generator=generator)
-    outputs = {}
-    return x, outputs
+    return x
 
 
-def check_correctness(torch, names, x, outputs, runners, stream, config):
+def check_correctness(torch, x, outputs, runners, stream, config):
     reports = {}
     rows = x.shape[0]
     if rows <= 32:
@@ -236,7 +235,7 @@ def compare_results(names, samples, timing_modes, rows, columns):
     return implementations, baseline
 
 
-def save_results(config, device_info, names, results, csv_rows, torch):
+def save_results(config, config_path, device_info, names, results, csv_rows, torch):
     profile = os.environ.get("MMA_GPU_PROFILE", f"sm{device_info['compute_capability'][0]}{device_info['compute_capability'][1]}")
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     output_root = (ROOT / config.get("output_dir", "kernels/softmax/results")).resolve()
@@ -247,7 +246,7 @@ def save_results(config, device_info, names, results, csv_rows, torch):
         "created_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "device": device_info,
         "toolchain": collect_toolchain(torch),
-        "source_sha256": collect_source_hashes(names),
+        "source_sha256": collect_source_hashes(names, config_path),
         "config": config,
         "results": results,
         "note": "All latency and bandwidth values are measured on this run; no synthetic performance data is added.",
@@ -292,7 +291,7 @@ def run():
     parser.add_argument("--profile-once", action="store_true", help="warm up, then expose one launch to NCU")
     args = parser.parse_args()
 
-    config, _ = load_config(args.config)
+    config, config_path = load_config(args.config)
     names = args.implementations or config["implementations"]
     if not names or len(set(names)) != len(names):
         raise ValueError("implementation list must be non-empty and contain no duplicates")
@@ -349,14 +348,14 @@ def run():
     with torch.cuda.stream(stream), torch.inference_mode():
         for rows, columns in shapes:
             print(f"\n{rows} x {columns} BF16", flush=True)
-            x, _ = create_inputs(torch, (rows, columns), device, generator)
+            x = create_inputs(torch, (rows, columns), device, generator)
             outputs = {name: torch.empty_like(x) for name in names}
             runners = {
                 name: prepare_implementation(name, x, outputs[name], stream.cuda_stream, modules)
                 for name in names
             }
             correctness = check_correctness(
-                torch, names, x, outputs, runners, stream, config
+                torch, x, outputs, runners, stream, config
             )
             result = {"shape": [rows, columns], "correctness": correctness}
 
@@ -386,7 +385,7 @@ def run():
                             ])
             all_results.append(result)
 
-    save_results(config, device_info, names, all_results, csv_rows, torch)
+    save_results(config, config_path, device_info, names, all_results, csv_rows, torch)
 
 
 if __name__ == "__main__":

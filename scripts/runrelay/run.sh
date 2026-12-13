@@ -56,7 +56,7 @@ for package in ("nvidia-cutlass-dsl", "triton", "tilelang"):
 PY
     ;;
   bench)
-    python kernels/softmax/benchmark.py --config kernels/softmax/config.json
+    python kernels/softmax/benchmark.py --config kernels/softmax/benchmark_config.json
     ;;
   profile)
     BACKEND="${3:?implementation: cuda|cute|triton|tilelang}"

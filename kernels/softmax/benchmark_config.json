@@ -1,8 +1,9 @@
 {
   "experiment": "bf16-softmax",
   "implementations": [
-    "cuda",
-    "cute"
+    "cuda.softmax",
+    "cuda.block_per_row",
+    "cute.softmax"
   ],
   "shapes": [
     [

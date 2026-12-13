@@ -105,7 +105,7 @@ def create_inputs(torch, shape, device, generator):
     return x
 
 
-def check_correctness(torch, x, outputs, runners, stream, config):
+def check_correctness(torch, x, outputs, runners, stream, config, generator):
     reports = {}
     rows = x.shape[0]
     if rows <= 32:
@@ -114,7 +114,7 @@ def check_correctness(torch, x, outputs, runners, stream, config):
             torch, "constant", x, outputs, runners, stream,
             config["atol"], config["rtol"], config["mass_atol"],
         )
-        x.normal_(mean=-30.0, std=16.0)
+        x.normal_(mean=-30.0, std=16.0, generator=generator)
         x[:, 0].fill_(60.0)
         x[::2, -1].fill_(61.0)
         reports["wide"] = verify_case(
@@ -355,7 +355,7 @@ def run():
                 for name in names
             }
             correctness = check_correctness(
-                torch, x, outputs, runners, stream, config
+                torch, x, outputs, runners, stream, config, generator
             )
             result = {"shape": [rows, columns], "correctness": correctness}
 

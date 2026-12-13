@@ -16,6 +16,8 @@ kernels/softmax/
     softmax.py
   tilelang/
     softmax.py
+  torch/
+    softmax.py          # native PyTorch ATen baseline
   benchmark.py          # one benchmark entry point for all variants
   benchmark_config.json
   profile.sh            # one named implementation per NCU run
@@ -30,7 +32,8 @@ The benchmark selects an individual implementation by `backend.variant`:
 - `cuda.block_per_row`: simple one-CTA-per-row CUDA baseline.
 - `cute.softmax`: CuTe DSL implementation.
 - `triton.softmax`: Triton baseline.
-- `tilelang.softmax`: TileLang baseline.\n- `torch.softmax`: native PyTorch ATen CUDA Softmax baseline (uses the ATen `out` overload to write into the preallocated output tensor).
+- `tilelang.softmax`: TileLang baseline.
+- `torch.softmax`: native PyTorch ATen CUDA Softmax baseline (uses the ATen `out` overload to write into the preallocated output tensor).
 
 CUDA variants share one loader in `cuda/softmax.py`. Add a new `.cu` file, register its source and exported symbols in the `VARIANTS` table, and add `cuda.my_variant` to the config. DSL variants remain one Python file each and export `prepare(x, y, stream_ptr)`.
 
@@ -48,7 +51,7 @@ python kernels/softmax/benchmark.py
 python kernels/softmax/benchmark.py --impl cuda.softmax cuda.block_per_row
 
 # Compare any selected variants
-python kernels/softmax/benchmark.py --impl cuda.softmax cuda.block_per_row cute.softmax triton.softmax tilelang.softmax
+python kernels/softmax/benchmark.py --impl cuda.softmax cuda.block_per_row cute.softmax triton.softmax tilelang.softmax torch.softmax
 
 # Compile / JIT selected implementations and launch once
 python kernels/softmax/benchmark.py --build-only --impl cuda.softmax cuda.block_per_row
@@ -82,7 +85,8 @@ NCU is separate from regular timing and profiles one named implementation (inclu
 ```bash
 bash kernels/softmax/profile.sh cuda.softmax 4096x1024
 bash kernels/softmax/profile.sh cuda.block_per_row 4096x1024
-bash kernels/softmax/profile.sh cute.softmax 4096x1024\nbash kernels/softmax/profile.sh torch.softmax 4096x1024
+bash kernels/softmax/profile.sh cute.softmax 4096x1024
+bash kernels/softmax/profile.sh torch.softmax 4096x1024
 ```
 
 The script warms up/compiles the selected implementation, then exposes one launch to NCU. NCU replay time is not included in benchmark latency.

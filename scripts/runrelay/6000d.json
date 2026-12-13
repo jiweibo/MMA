@@ -3,6 +3,7 @@
   "host": "REPLACE_WITH_SSH_ALIAS",
   "include": [
     "kernels/softmax/",
+    "common/",
     "scripts/runrelay/"
   ],
   "inspect_env": [

@@ -2,8 +2,8 @@
   "project": "mma-softmax-bench-h20",
   "host": "REPLACE_WITH_SSH_ALIAS",
   "include": [
-    "../../softmax/",
-    "."
+    "benchmarks/softmax/",
+    "benchmarks/common/runrelay/"
   ],
   "inspect_env": [
     "CUDA_VISIBLE_DEVICES",

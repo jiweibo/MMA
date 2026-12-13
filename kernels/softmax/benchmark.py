@@ -50,12 +50,15 @@ def load_config(path):
 
 
 def load_implementation(name):
-    if name not in ("cuda", "cute", "triton", "tilelang"):
-        raise ValueError(f"unknown implementation: {name}")
-    path = HERE.parent / name / "softmax.py"
-    spec = importlib.util.spec_from_file_location(f"softmax_{name}", path)
+    # Names are explicit and readable: cuda.softmax, cuda.block_per_row, cute.softmax.
+    parts = name.split(".", 1)
+    if len(parts) != 2 or parts[0] not in ("cuda", "cute", "triton", "tilelang"):
+        raise ValueError(f"implementation must be <backend>.<variant>: {name}")
+    backend, variant = parts
+    path = HERE.parent / backend / f"{variant}.py"
+    spec = importlib.util.spec_from_file_location(f"softmax_{backend}_{variant}", path)
     if spec is None or spec.loader is None:
-        raise ImportError(f"cannot load implementation file: {path}")
+        raise ImportError(f"cannot load implementation {name}: {path}")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     if not callable(getattr(module, "prepare", None)):
@@ -86,7 +89,7 @@ def run_profile_once(torch, name, shape, device):
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="benchmark_config.json")
-    parser.add_argument("--only", nargs="+", help="implementations: cuda cute triton tilelang")
+    parser.add_argument("--impl", "--only", dest="implementations", nargs="+", help="e.g. cuda.softmax cuda.block_per_row cute.softmax")
     parser.add_argument("--shapes", nargs="+", type=parse_shape)
     parser.add_argument("--shape", type=parse_shape, help="single shape, mainly for NCU")
     parser.add_argument("--device", type=int)
@@ -95,7 +98,7 @@ def run():
     args = parser.parse_args()
 
     config, config_path = load_config(args.config)
-    names = args.only or config["implementations"]
+    names = args.implementations or config["implementations"]
     if len(set(names)) != len(names):
         raise ValueError("implementation names must be unique")
     shapes = args.shapes or ([args.shape] if args.shape else config["shapes"])

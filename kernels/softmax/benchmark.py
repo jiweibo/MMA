@@ -121,7 +121,7 @@ def check_correctness(torch, x, outputs, runners, stream, config, generator):
             torch, "wide", x, outputs, runners, stream,
             config["atol"], config["rtol"], config["mass_atol"],
         )
-    x.normal_()
+    x.normal_(generator=generator)
     reports["random"] = verify_case(
         torch, "random", x, outputs, runners, stream,
         config["atol"], config["rtol"], config["mass_atol"],

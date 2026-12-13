@@ -162,8 +162,8 @@ def run_profile_once(torch, name, shape, device):
         finally:
             torch.cuda.profiler.stop()
 
-def collect_source_hashes(names):
-    paths = {HERE, ROOT / "common" / "benchmark.py", HERE.parent / "benchmark_config.json"}
+def collect_source_hashes(names, config_path):
+    paths = {HERE, ROOT / "common" / "benchmark.py", Path(config_path).resolve()}
     for name in names:
         backend, variant = split_implementation(name)
         if backend == "cuda":

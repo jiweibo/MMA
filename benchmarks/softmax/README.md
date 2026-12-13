@@ -4,7 +4,7 @@
 
 ## 目录
 
-\`\`\`text
+```text
 benchmarks/softmax/
   benchmark.py   # 公共逻辑：输入、正确性、计时、统计、结果
   config.json    # shape、warmup、rounds 等实验参数
@@ -13,17 +13,17 @@ benchmarks/softmax/
   triton.py      # Triton kernel
   tilelang.py    # TileLang kernel
   profile.sh     # 单个实现的 NCU 分析
-\`\`\`
+```
 
 每个实现文件只需提供：
 
-\`\`\`python
+```python
 def prepare(x, y, stream_ptr):
     # compile / JIT，并返回一个无参数的 launch 函数
     def run():
         ...
     return run
-\`\`\`
+```
 
 不做通用 Adapter、插件注册或多层配置抽象。添加一种实现时，只新增一个 Python 文件，并在 config.json 的 implementations 中加入名称。
 
@@ -31,7 +31,7 @@ def prepare(x, y, stream_ptr):
 
 从 MMA 仓库根目录执行：
 
-\`\`\`bash
+```bash
 # 默认 CUDA C++ + CuTe DSL
 python benchmarks/softmax/benchmark.py
 
@@ -46,14 +46,14 @@ python benchmarks/softmax/benchmark.py --shapes 1x256 4096x1024
 
 # 添加 Triton / TileLang 对比
 python benchmarks/softmax/benchmark.py --only cuda cute triton tilelang
-\`\`\`
+```
 
 Triton 和 TileLang 文件提供可直接运行的基础实现；优化版本直接在对应文件内修改。CUDA C++ 源码嵌入 cuda.py，CuTe DSL kernel 放在 cute.py。
 
 ## 对比口径
 
 - 输入 / 输出：BF16；中间计算：FP32。
-- Reference：\`torch.softmax(x.float(), dim=-1).to(torch.bfloat16)\`。
+- Reference：`torch.softmax(x.float(), dim=-1).to(torch.bfloat16)`。
 - 小 M 额外检查常量输入和大动态范围输入。
 - 每轮交替实现执行顺序，减少顺序偏差。
 - 默认 CUDA Graph 计时；可在 config.json 将 timing 改为 eager。
@@ -67,30 +67,30 @@ Triton 和 TileLang 文件提供可直接运行的基础实现；优化版本直
 
 NCU 单独运行，不混入常规计时：
 
-\`\`\`bash
+```bash
 bash benchmarks/softmax/profile.sh cute 4096x1024
 bash benchmarks/softmax/profile.sh cuda 4096x1024
-\`\`\`
+```
 
 脚本先预热并编译，再通过 CUDA profiler start/stop 只暴露一个 Kernel launch 给 NCU。NCU 时间不作为 Benchmark latency。
 
 ## GPU / RunRelay
 
-公共远程配置放在 \`benchmarks/common/runrelay/\`：
+公共远程配置放在 `benchmarks/common/runrelay/`：
 
-- \`h20.json\`：H20 / SM90。
-- \`6000d.json\`：RTX 6000D / Blackwell SM120。
-- \`run.sh\`：预检、Benchmark、NCU 的统一入口。
+- `h20.json`：H20 / SM90。
+- `6000d.json`：RTX 6000D / Blackwell SM120。
+- `run.sh`：预检、Benchmark、NCU 的统一入口。
 
 先将 JSON 中的 SSH alias 和 GPU UUID 替换成目标环境的实际值，然后从 MMA 根目录执行：
 
-\`\`\`bash
+```bash
 runrelay --config benchmarks/common/runrelay/h20.json doctor
 runrelay --config benchmarks/common/runrelay/h20.json run preflight
 RUNRELAY_OWNER=softmax-bench runrelay --config benchmarks/common/runrelay/h20.json start bench
-\`\`\`
+```
 
-6000D 将配置路径替换为 \`benchmarks/common/runrelay/6000d.json\`。RunRelay 只负责远程执行、GPU UUID 资源锁和结果回收；Kernel 计时逻辑完全在 benchmark.py 内。
+6000D 将配置路径替换为 `benchmarks/common/runrelay/6000d.json`。RunRelay 只负责远程执行、GPU UUID 资源锁和结果回收；Kernel 计时逻辑完全在 benchmark.py 内。
 
 SM120 需要目标机器上的 CUDA Toolkit、PyTorch、CuTe DSL、Triton、TileLang 和 Nsight Compute 版本实际支持。配置中的 SM120 只指定编译目标，不代表已完成实机兼容性验证。
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROFILE="\${1:?profile: h20|6000d}"
-ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/../../.." && pwd)"
-TEMPLATE="$(cd "$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
+PROFILE="${1:?profile: h20|6000d}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+TEMPLATE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 case "$PROFILE" in
   h20) TARGET="$ROOT/.runrelay.h20.json"; SOURCE="$TEMPLATE/h20.json" ;;

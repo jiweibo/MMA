@@ -8,22 +8,14 @@
 kernels/softmax/
   benchmark.py   # 公共逻辑：输入、正确性、计时、统计、结果
   benchmark_config.json    # shape、warmup、rounds 等实验参数
-  cuda.py        # CUDA C++ kernel + nvcc 编译/调用
-  cute.py        # CuTe DSL kernel
-  triton.py      # Triton kernel
-  tilelang.py    # TileLang kernel
+  cuda/softmax.py     # CUDA C++ kernel + nvcc 编译/调用
+  cute/softmax.py     # CuTe DSL kernel
+  triton/softmax.py   # Triton kernel
+  tilelang/softmax.py # TileLang kernel
   profile.sh     # 单个实现的 NCU 分析
 ```
 
-每个实现文件只需提供：
-
-```python
-def prepare(x, y, stream_ptr):
-    # compile / JIT，并返回一个无参数的 launch 函数
-    def run():
-        ...
-    return run
-```
+每种实现位于独立子目录，导出 `prepare(x, y, stream_ptr)`，负责编译/JIT 并返回无参数 launch 函数。
 
 不做通用 Adapter、插件注册或多层配置抽象。添加一种实现时，只新增一个 Python 文件，并在 benchmark_config.json 的 implementations 中加入名称。
 
@@ -48,7 +40,7 @@ python kernels/softmax/benchmark.py --shapes 1x256 4096x1024
 python kernels/softmax/benchmark.py --only cuda cute triton tilelang
 ```
 
-Triton 和 TileLang 文件提供简洁的基础实现，首次调用由对应框架 JIT 编译；本 PR 未在目标 GPU 上验证它们的工具链兼容性。优化版本直接在对应文件内修改。CUDA C++ 源码嵌入 cuda.py，CuTe DSL kernel 放在 cute.py。
+Triton 和 TileLang 文件提供简洁的基础实现，首次调用由对应框架 JIT 编译；本 PR 未在目标 GPU 上验证它们的工具链兼容性。优化版本直接在对应文件内修改。CUDA C++ 源码位于 cuda/softmax.py，CuTe DSL kernel 位于 cute/softmax.py。
 
 ## 对比口径
 

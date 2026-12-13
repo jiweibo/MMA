@@ -145,11 +145,10 @@ def build_implementations(torch, names, shape, device, stream):
 
 
 def run_profile_once(torch, name, shape, device):
+    rows, columns = shape
     stream = torch.cuda.Stream(device=device)
     with torch.cuda.stream(stream), torch.inference_mode():
         modules = {}
-        build_implementations(torch, [name], shape, device, stream)
-        rows, columns = shape
         x = torch.randn((rows, columns), device=device, dtype=torch.bfloat16)
         y = torch.empty_like(x)
         runner = prepare_implementation(name, x, y, stream.cuda_stream, modules)
@@ -164,9 +163,8 @@ def run_profile_once(torch, name, shape, device):
         finally:
             torch.cuda.profiler.stop()
 
-
 def collect_source_hashes(names):
-    paths = {HERE, HERE.parent / "benchmark_config.json"}
+    paths = {HERE, ROOT / "common" / "benchmark.py", HERE.parent / "benchmark_config.json"}
     for name in names:
         backend, variant = split_implementation(name)
         if backend == "cuda":

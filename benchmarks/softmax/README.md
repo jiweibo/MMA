@@ -39,7 +39,7 @@ python benchmarks/softmax/benchmark.py
 python benchmarks/softmax/benchmark.py --check-only
 
 # 只运行指定实现
-python benchmarks/softmax/benchmark.py --only cute cuda
+python benchmarks/softmax/benchmark.py --only cuda cute
 
 # 指定 shape
 python benchmarks/softmax/benchmark.py --shapes 1x256 4096x1024

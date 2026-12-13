@@ -26,7 +26,7 @@ from common.benchmark import (
 )
 
 SUPPORTED_COLUMNS = (256, 512, 1024, 2048)
-BACKENDS = ("cuda", "cute", "triton", "tilelang")
+BACKENDS = ("cuda", "cute", "triton", "tilelang", "torch")
 
 
 def parse_shape(text):
@@ -226,7 +226,7 @@ def compare_results(names, samples, timing_modes, rows, columns):
             "summary": stats,
         }
 
-    baseline = names[0]
+    baseline = "torch.softmax" if "torch.softmax" in names else names[0]
     baseline_us = implementations[baseline]["summary"]["median_us"]
     for name in names:
         implementations[name]["speedup_vs_baseline"] = (

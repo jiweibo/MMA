@@ -2,7 +2,7 @@
 set -euo pipefail
 
 PROFILE="${1:?profile: h20|6000d}"
-MODE="${2:?mode: preflight|bench|profile}"
+MODE="${2:?mode: preflight|build|check|bench|profile}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 
@@ -54,6 +54,12 @@ for package in ("nvidia-cutlass-dsl", "triton", "tilelang"):
     except importlib.metadata.PackageNotFoundError:
         print(package + ": not installed")
 PY
+    ;;
+  build)
+    python kernels/softmax/benchmark.py --config kernels/softmax/benchmark_config.json --build-only
+    ;;
+  check)
+    python kernels/softmax/benchmark.py --config kernels/softmax/benchmark_config.json --check-only
     ;;
   bench)
     python kernels/softmax/benchmark.py --config kernels/softmax/benchmark_config.json

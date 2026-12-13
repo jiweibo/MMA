@@ -65,7 +65,7 @@ PY
     python kernels/softmax/benchmark.py --config kernels/softmax/benchmark_config.json
     ;;
   profile)
-    IMPLEMENTATION="${3:?implementation: cuda.softmax|cuda.block_per_row|cute.softmax|triton.softmax|tilelang.softmax}"
+    IMPLEMENTATION="${3:?implementation: cuda.softmax|cuda.block_per_row|cute.softmax|triton.softmax|tilelang.softmax|torch.softmax}"
     SHAPE="${4:-4096x1024}"
     bash kernels/softmax/profile.sh "$IMPLEMENTATION" "$SHAPE"
     ;;

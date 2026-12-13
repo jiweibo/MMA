@@ -35,14 +35,19 @@ case "$MODE" in
     echo "=== PyTorch / DSL packages ==="
     python - <<'PY'
 import importlib.metadata
+import os
 import torch
 
 print("PyTorch:", torch.__version__)
 print("PyTorch CUDA:", torch.version.cuda)
-print("CUDA available:", torch.cuda.is_available())
-if torch.cuda.is_available():
-    print("Device:", torch.cuda.get_device_name())
-    print("Compute capability:", torch.cuda.get_device_capability())
+if not torch.cuda.is_available():
+    raise SystemExit("CUDA is unavailable in this environment")
+actual = torch.cuda.get_device_capability()
+expected = (9, 0) if os.environ["MMA_GPU_PROFILE"] == "h20" else (12, 0)
+print("Device:", torch.cuda.get_device_name())
+print("Compute capability:", actual)
+if actual != expected:
+    raise SystemExit(f"Wrong GPU for profile {os.environ['MMA_GPU_PROFILE']}: expected {expected}, got {actual}")
 for package in ("nvidia-cutlass-dsl", "triton", "tilelang"):
     try:
         print(package + ":", importlib.metadata.version(package))

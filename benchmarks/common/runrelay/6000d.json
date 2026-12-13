@@ -18,7 +18,13 @@
         "benchmarks/common/runrelay/run.sh",
         "6000d",
         "preflight"
-      ]
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "GPU-REPLACE_WITH_UUID",
+        "TORCH_CUDA_ARCH_LIST": "12.0",
+        "CUTE_DSL_ARCH": "sm_120",
+        "MMA_GPU_PROFILE": "6000d-sm120"
+      }
     },
     "bench": {
       "command": [

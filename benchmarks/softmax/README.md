@@ -82,15 +82,17 @@ bash benchmarks/softmax/profile.sh cuda 4096x1024
 - `6000d.json`：RTX 6000D / Blackwell SM120。
 - `run.sh`：预检、Benchmark、NCU 的统一入口。
 
-先将 JSON 中的 SSH alias 和 GPU UUID 替换成目标环境的实际值，然后从 MMA 根目录执行：
+从 MMA 根目录生成本地 RunRelay 配置：
 
 ```bash
-runrelay --config benchmarks/common/runrelay/h20.json doctor
-runrelay --config benchmarks/common/runrelay/h20.json run preflight
-RUNRELAY_OWNER=softmax-bench runrelay --config benchmarks/common/runrelay/h20.json start bench
+bash benchmarks/common/runrelay/prepare.sh h20
+# 编辑生成的 .runrelay.h20.json，填入 SSH alias 和实际 GPU UUID
+runrelay --config .runrelay.h20.json doctor
+runrelay --config .runrelay.h20.json run preflight
+RUNRELAY_OWNER=softmax-bench runrelay --config .runrelay.h20.json start bench
 ```
 
-6000D 将配置路径替换为 `benchmarks/common/runrelay/6000d.json`。RunRelay 只负责远程执行、GPU UUID 资源锁和结果回收；Kernel 计时逻辑完全在 benchmark.py 内。
+6000D 使用 `bash benchmarks/common/runrelay/prepare.sh 6000d`，生成 `.runrelay.6000d.json`。模板保留在 `benchmarks/common/runrelay/`；生成到仓库根目录是为了让 RunRelay 的上传根目录与 MMA 仓库根目录一致。RunRelay 只负责远程执行、GPU UUID 资源锁和结果回收；Kernel 计时逻辑完全在 benchmark.py 内。
 
 SM120 需要目标机器上的 CUDA Toolkit、PyTorch、CuTe DSL、Triton、TileLang 和 Nsight Compute 版本实际支持。配置中的 SM120 只指定编译目标，不代表已完成实机兼容性验证。
 

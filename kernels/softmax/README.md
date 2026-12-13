@@ -30,7 +30,7 @@ The benchmark selects an individual implementation by `backend.variant`:
 - `cuda.block_per_row`: simple one-CTA-per-row CUDA baseline.
 - `cute.softmax`: CuTe DSL implementation.
 - `triton.softmax`: Triton baseline.
-- `tilelang.softmax`: TileLang baseline.
+- `tilelang.softmax`: TileLang baseline.\n- `torch.softmax`: native PyTorch ATen CUDA Softmax baseline (uses the ATen `out` overload to write into the preallocated output tensor).
 
 CUDA variants share one loader in `cuda/softmax.py`. Add a new `.cu` file, register its source and exported symbols in the `VARIANTS` table, and add `cuda.my_variant` to the config. DSL variants remain one Python file each and export `prepare(x, y, stream_ptr)`.
 
@@ -70,19 +70,19 @@ The implementation list and workload are in `benchmark_config.json`. Framework-s
 - Each round alternates implementation order to reduce order bias.
 - `timing=graph` and `timing=eager` are separate experiment modes. Graph capture failure is an error; rerun explicitly with `timing=eager` rather than mixing modes.
 - CUDA Events measure each sample; latency is normalized by the number of launches.
-- Reports median, MAD, P50, P95, logical effective bandwidth and speedup relative to the first configured implementation.
+- Reports median, MAD, P50, P95, logical effective bandwidth and speedup. When `torch.softmax` is selected, it is the speedup baseline; otherwise the first selected implementation is the baseline.
 - Logical traffic assumes one BF16 input read and one BF16 output write: `M * N * 4 bytes`. It is not physical DRAM traffic from NCU.
 
 Shared timing, correctness and statistics helpers are in `common/benchmark.py`. CUDA variants share one compiler/loader in `cuda/softmax.py`; compiled libraries are cached under the ignored repository `build/kernel_cache/softmax/` directory. Results are written to `kernels/softmax/results/<GPU profile>/<timestamp>/results.json` and `samples.csv`.
 
 ## Nsight Compute
 
-NCU is separate from regular timing and profiles one named kernel variant:
+NCU is separate from regular timing and profiles one named implementation (including the native PyTorch baseline):
 
 ```bash
 bash kernels/softmax/profile.sh cuda.softmax 4096x1024
 bash kernels/softmax/profile.sh cuda.block_per_row 4096x1024
-bash kernels/softmax/profile.sh cute.softmax 4096x1024
+bash kernels/softmax/profile.sh cute.softmax 4096x1024\nbash kernels/softmax/profile.sh torch.softmax 4096x1024
 ```
 
 The script warms up/compiles the selected implementation, then exposes one launch to NCU. NCU replay time is not included in benchmark latency.
@@ -109,7 +109,7 @@ RUNRELAY_OWNER=softmax-bench runrelay --config .runrelay.h20.json start bench
 
 For 6000D use `bash scripts/runrelay/prepare.sh 6000d`. RunRelay only handles remote execution, GPU UUID locking and artifact collection. Kernel timing remains in `benchmark.py`.
 
-SM120 requires a CUDA Toolkit, PyTorch, CuTe DSL, Triton, TileLang and Nsight Compute version that supports the target GPU. The profile does not imply actual compatibility testing.
+SM120 requires a CUDA Toolkit, PyTorch, CuTe DSL, Triton, TileLang and Nsight Compute version that supports the target GPU. The native PyTorch baseline depends on the CUDA kernels included in the installed PyTorch build. The profile does not imply actual compatibility testing.
 
 ## Validation boundary
 

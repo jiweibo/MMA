@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROFILE="\${1:?profile: h20|6000d}"
-MODE="\${2:?mode: preflight|bench|profile}"
-ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/../../.." && pwd)"
+PROFILE="${1:?profile: h20|6000d}"
+MODE="${2:?mode: preflight|bench|profile}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
 
 case "$PROFILE" in
@@ -54,8 +54,8 @@ PY
     python benchmarks/softmax/benchmark.py --config benchmarks/softmax/config.json
     ;;
   profile)
-    BACKEND="\${3:?implementation: cuda|cute|triton|tilelang}"
-    SHAPE="\${4:-4096x1024}"
+    BACKEND="${3:?implementation: cuda|cute|triton|tilelang}"
+    SHAPE="${4:-4096x1024}"
     bash benchmarks/softmax/profile.sh "$BACKEND" "$SHAPE"
     ;;
   *)

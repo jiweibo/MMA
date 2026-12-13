@@ -6,90 +6,107 @@
 
 ```text
 kernels/softmax/
-  benchmark.py   # 公共逻辑：输入、正确性、计时、统计、结果
-  benchmark_config.json    # shape、warmup、rounds 等实验参数
-  cuda/softmax.py     # CUDA C++ kernel + nvcc 编译/调用
-  cute/softmax.py     # CuTe DSL kernel
-  triton/softmax.py   # Triton kernel
-  tilelang/softmax.py # TileLang kernel
-  profile.sh     # 单个实现的 NCU 分析
+  cuda/
+    softmax.py          # CUDA vectorized / 4 warps per CTA variant
+    softmax.cu          # corresponding CUDA source
+    block_per_row.py    # one CTA per row variant
+    block_per_row.cu
+  cute/
+    softmax.py          # CuTe DSL implementation
+  triton/
+    softmax.py
+  tilelang/
+    softmax.py
+  benchmark.py          # one benchmark entry point for all variants
+  benchmark_config.json
+  profile.sh            # one named implementation per NCU run
+  README.md
 ```
 
-每种实现位于独立子目录，导出 `prepare(x, y, stream_ptr)`，负责编译/JIT 并返回无参数 launch 函数。
+## Kernel variant naming
 
-不做通用 Adapter、插件注册或多层配置抽象。添加一种实现时，只新增一个 Python 文件，并在 benchmark_config.json 的 implementations 中加入名称。
+The benchmark selects an individual implementation by `backend.variant`:
 
-## 运行
+- `cuda.softmax`: vectorized BF16 CUDA kernel; 1 warp per row, 4 rows per CTA.
+- `cuda.block_per_row`: simple one-CTA-per-row CUDA baseline.
+- `cute.softmax`: CuTe DSL implementation.
+- `triton.softmax`: Triton baseline.
+- `tilelang.softmax`: TileLang baseline.
 
-从 MMA 仓库根目录执行：
+Each variant is independent. Add another CUDA kernel by adding a pair such as `cuda/my_variant.cu` and `cuda/my_variant.py`, then add `cuda.my_variant` to the config. The Python file only compiles/launches that kernel and exports `prepare(x, y, stream_ptr)`; the benchmark does not need to know CUDA implementation details.
+
+The existing top-level `kernels/softmax/softmax.cu` on main contains FP32/FP16 bindings rather than the BF16 entry point used by this comparison. It is left untouched. The BF16 vectorized implementation from the prior experiment is kept in `cuda/softmax.cu`; the new block-per-row kernel is an independent baseline, not a measured winner.
+
+## Run
+
+From MMA repository root:
 
 ```bash
-# 默认 CUDA C++ + CuTe DSL
+# Compare configured variants (CUDA variants + CuTe by default)
 python kernels/softmax/benchmark.py
 
-# 只验证正确性，不计时
+# Compare CUDA variants only
+python kernels/softmax/benchmark.py --impl cuda.softmax cuda.block_per_row
+
+# Compare any selected variants
+python kernels/softmax/benchmark.py --impl cuda.softmax cuda.block_per_row cute.softmax triton.softmax tilelang.softmax
+
+# Correctness only, no timing
 python kernels/softmax/benchmark.py --check-only
 
-# 只运行指定实现
-python kernels/softmax/benchmark.py --only cuda cute
-
-# 指定 shape
+# Select shapes
 python kernels/softmax/benchmark.py --shapes 1x256 4096x1024
-
-# 添加 Triton / TileLang 对比
-python kernels/softmax/benchmark.py --only cuda cute triton tilelang
 ```
 
-Triton 和 TileLang 文件提供简洁的基础实现，首次调用由对应框架 JIT 编译；本 PR 未在目标 GPU 上验证它们的工具链兼容性。优化版本直接在对应文件内修改。CUDA C++ 源码位于 cuda/softmax.py，CuTe DSL kernel 位于 cute/softmax.py。
+The implementation list and workload are in `benchmark_config.json`. Framework-specific compilation/JIT stays in each implementation file. Triton and TileLang require their packages to be installed on the target host.
 
-## 对比口径
+## Comparison methodology
 
-- 输入 / 输出：BF16；中间计算：FP32。
-- Reference：`torch.softmax(x.float(), dim=-1).to(torch.bfloat16)`。
-- 小 M 额外检查常量输入和大动态范围输入。
-- 每轮交替实现执行顺序，减少顺序偏差。
-- 默认 CUDA Graph 计时；可在 benchmark_config.json 将 timing 改为 eager。
-- 每个 sample 由 CUDA Event 计时，按 launches 归一化为单次 Kernel latency。
-- 报告 median、MAD、P50、P95、有效带宽和相对 baseline 的 speedup。
-- 有效带宽按一次 BF16 读和一次 BF16 写估算：logical bytes = M * N * 4。它不是 NCU 测得的 DRAM 实际流量。
+- Input/output: BF16; intermediate computation: FP32.
+- Reference: `torch.softmax(x.float(), dim=-1).to(torch.bfloat16)`.
+- Small M additionally tests constant and wide-dynamic-range inputs.
+- Each round alternates implementation order to reduce order bias.
+- Default timing uses CUDA Graph; set `timing` to `eager` for direct launch-loop timing.
+- CUDA Events measure each sample; latency is normalized by the number of launches.
+- Reports median, MAD, P50, P95, logical effective bandwidth and speedup relative to the first configured implementation.
+- Logical traffic assumes one BF16 input read and one BF16 output write: `M * N * 4 bytes`. It is not physical DRAM traffic from NCU.
 
-公共计时、正确性和统计函数位于 `common/benchmark.py`。结果写入 `kernels/softmax/results/<GPU profile>/<timestamp>/results.json` 和 `samples.csv`。
+Shared timing, correctness and statistics helpers are in `common/benchmark.py`. Results are written to `kernels/softmax/results/<GPU profile>/<timestamp>/results.json` and `samples.csv`.
 
 ## Nsight Compute
 
-NCU 单独运行，不混入常规计时：
+NCU is separate from regular timing and profiles one named kernel variant:
 
 ```bash
-bash kernels/softmax/profile.sh cute 4096x1024
-bash kernels/softmax/profile.sh cuda 4096x1024
+bash kernels/softmax/profile.sh cuda.softmax 4096x1024
+bash kernels/softmax/profile.sh cuda.block_per_row 4096x1024
+bash kernels/softmax/profile.sh cute.softmax 4096x1024
 ```
 
-脚本先预热并编译，再通过 CUDA profiler start/stop 只暴露一个 Kernel launch 给 NCU。NCU 时间不作为 Benchmark latency。
+The script warms up/compiles the selected implementation, then exposes one launch to NCU. NCU replay time is not included in benchmark latency.
 
 ## GPU / RunRelay
 
-公共远程配置放在 `scripts/runrelay/`：
+Shared remote configuration lives in `scripts/runrelay/`:
 
-- `h20.json`：H20 / SM90。
-- `6000d.json`：RTX 6000D / Blackwell SM120。
-- `run.sh`：预检、Benchmark、NCU 的统一入口。
+- `h20.json`: H20 / SM90.
+- `6000d.json`: RTX 6000D / Blackwell SM120.
+- `run.sh`: preflight, benchmark and NCU entry point.
 
-从 MMA 根目录生成本地 RunRelay 配置：
+From the MMA repository root:
 
 ```bash
 bash scripts/runrelay/prepare.sh h20
-# 编辑生成的 .runrelay.h20.json，填入 SSH alias 和实际 GPU UUID
+# Edit .runrelay.h20.json: SSH alias and physical GPU UUID
 runrelay --config .runrelay.h20.json doctor
 runrelay --config .runrelay.h20.json run preflight
 RUNRELAY_OWNER=softmax-bench runrelay --config .runrelay.h20.json start bench
 ```
 
-6000D 使用 `bash scripts/runrelay/prepare.sh 6000d`，生成 `.runrelay.6000d.json`。模板保留在 `scripts/runrelay/`；生成到仓库根目录是为了让 RunRelay 的上传根目录与 MMA 仓库根目录一致。RunRelay 只负责远程执行、GPU UUID 资源锁和结果回收；Kernel 计时逻辑完全在 benchmark.py 内。
+For 6000D use `bash scripts/runrelay/prepare.sh 6000d`. RunRelay only handles remote execution, GPU UUID locking and artifact collection. Kernel timing remains in `benchmark.py`.
 
-SM120 需要目标机器上的 CUDA Toolkit、PyTorch、CuTe DSL、Triton、TileLang 和 Nsight Compute 版本实际支持。配置中的 SM120 只指定编译目标，不代表已完成实机兼容性验证。
+SM120 requires a CUDA Toolkit, PyTorch, CuTe DSL, Triton, TileLang and Nsight Compute version that supports the target GPU. The profile does not imply actual compatibility testing.
 
-## 当前实验边界
+## Validation boundary
 
-CUDA C++ 和 CuTe DSL 复用了此前的 BF16 Softmax 实现：每 Warp 一行、每 CTA 四行、每 lane 128-bit BF16 packet、FP32 max/sum、XOR Warp Reduction。支持 N=256/512/1024/2048 和 M 非 4 整除。
-
-本 PR 不包含任何虚构性能数据；H20 和 6000D 的实测必须在对应 GPU 上执行。
+No GPU compilation, correctness run, NCU capture or performance result is claimed by this PR. H20 and RTX 6000D measurements must be collected on the actual devices.

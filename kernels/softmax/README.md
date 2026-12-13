@@ -102,7 +102,9 @@ bash scripts/runrelay/prepare.sh h20
 # Edit .runrelay.h20.json: SSH alias and physical GPU UUID
 runrelay --config .runrelay.h20.json doctor
 runrelay --config .runrelay.h20.json run preflight
-runrelay --config .runrelay.h20.json run build\nrunrelay --config .runrelay.h20.json run check\nRUNRELAY_OWNER=softmax-bench runrelay --config .runrelay.h20.json start bench
+runrelay --config .runrelay.h20.json run build
+runrelay --config .runrelay.h20.json run check
+RUNRELAY_OWNER=softmax-bench runrelay --config .runrelay.h20.json start bench
 ```
 
 For 6000D use `bash scripts/runrelay/prepare.sh 6000d`. RunRelay only handles remote execution, GPU UUID locking and artifact collection. Kernel timing remains in `benchmark.py`.

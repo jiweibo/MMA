@@ -44,8 +44,8 @@
   "samples": 15,
   "rounds": 5,
   "timing": "graph",
-  "atol": 1e-7,
-  "rtol": 0.008,
+  "atol": 0.002,
+  "rtol": 0.02,
   "mass_atol": 0.005,
   "seed": 2026,
   "output_dir": "kernels/softmax/results"

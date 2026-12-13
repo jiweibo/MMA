@@ -51,7 +51,7 @@ python kernels/softmax/benchmark.py --impl cuda.softmax cuda.block_per_row
 python kernels/softmax/benchmark.py --impl cuda.softmax cuda.block_per_row cute.softmax triton.softmax tilelang.softmax
 
 # Compile / JIT selected implementations and launch once
-python kernels/softmax/benchmark.py --build-only
+python kernels/softmax/benchmark.py --build-only --impl cuda.softmax cuda.block_per_row
 
 # Correctness only, no timing
 python kernels/softmax/benchmark.py --check-only

@@ -59,9 +59,9 @@ PY
     python kernels/softmax/benchmark.py --config kernels/softmax/benchmark_config.json
     ;;
   profile)
-    BACKEND="${3:?implementation: cuda|cute|triton|tilelang}"
+    IMPLEMENTATION="${3:?implementation: cuda.softmax|cuda.block_per_row|cute.softmax|triton.softmax|tilelang.softmax}"
     SHAPE="${4:-4096x1024}"
-    bash kernels/softmax/profile.sh "$BACKEND" "$SHAPE"
+    bash kernels/softmax/profile.sh "$IMPLEMENTATION" "$SHAPE"
     ;;
   *)
     echo "Unknown mode: $MODE" >&2

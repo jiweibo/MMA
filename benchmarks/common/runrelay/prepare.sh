@@ -11,6 +11,11 @@ case "$PROFILE" in
   *) echo "Unknown profile: $PROFILE" >&2; exit 2 ;;
 esac
 
+if [[ -e "$TARGET" ]]; then
+  echo "Refusing to overwrite existing config: $TARGET" >&2
+  exit 1
+fi
+
 cp "$SOURCE" "$TARGET"
 echo "Created $TARGET"
 echo "Edit host and GPU UUID placeholders, then run: runrelay --config $TARGET doctor"

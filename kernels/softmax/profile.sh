@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BACKEND="${1:?backend: cuda|cute|triton|tilelang}"
+IMPLEMENTATION="${1:?implementation: cuda.softmax|cuda.block_per_row|cute.softmax|triton.softmax|tilelang.softmax}"
 SHAPE="${2:-4096x1024}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 
 mkdir -p kernels/softmax/results/ncu
 PROFILE="${MMA_GPU_PROFILE:-unknown}"
-REPORT="kernels/softmax/results/ncu/${PROFILE}-${BACKEND}-${SHAPE}"
+REPORT="kernels/softmax/results/ncu/${PROFILE}-${IMPLEMENTATION//./-}-${SHAPE}"
 
 ncu \
   --set full \
@@ -17,7 +17,7 @@ ncu \
   --launch-count 1 \
   --export "$REPORT" \
   python kernels/softmax/benchmark.py \
-    --only "$BACKEND" \
+    --impl "$IMPLEMENTATION" \
     --shape "$SHAPE" \
     --profile-once
 

@@ -1,4 +1,4 @@
-"""Shared, deliberately small CUDA benchmark helpers used by operator scripts."""
+"""Small shared helpers for correctness and GPU timing."""
 
 import math
 import statistics
@@ -14,10 +14,10 @@ def percentile(values, p):
 
 
 def summarize(values):
-    med = statistics.median(values)
+    median = statistics.median(values)
     return {
-        "median_us": med,
-        "mad_us": statistics.median(abs(float(value) - med) for value in values),
+        "median_us": median,
+        "mad_us": statistics.median(abs(float(value) - median) for value in values),
         "p50_us": percentile(values, 50),
         "p95_us": percentile(values, 95),
         "min_us": min(values),
@@ -67,22 +67,30 @@ def verify_case(torch, label, x, outputs, runners, stream, atol, rtol, mass_atol
 
 
 def prepare_workload(torch, run, config, stream):
+    """Prepare exactly one timing mode; graph failures never silently become eager samples."""
     launches = int(config["launches"])
 
     def launch_many():
         for _ in range(launches):
             run()
 
-    if config.get("timing", "graph") == "eager":
+    mode = config.get("timing", "graph")
+    if mode == "eager":
         return launch_many, "eager"
+    if mode != "graph":
+        raise ValueError(f"Unknown timing mode {mode!r}; expected 'graph' or 'eager'.")
+
+    graph = torch.cuda.CUDAGraph()
     try:
-        graph = torch.cuda.CUDAGraph()
         with torch.cuda.graph(graph, stream=stream):
             launch_many()
-        return graph.replay, "cuda_graph"
     except Exception as exc:
-        print(f"  CUDA Graph capture unavailable; using eager timing: {exc}", flush=True)
-        return launch_many, "eager_fallback"
+        raise RuntimeError(
+            "CUDA Graph capture failed while timing='graph'. "
+            "Fix the implementation or rerun explicitly with timing='eager'. "
+            f"Original error: {exc}"
+        ) from exc
+    return graph.replay, "cuda_graph"
 
 
 def time_implementations(torch, runners, config, stream):

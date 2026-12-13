@@ -53,7 +53,7 @@ Triton 和 TileLang 文件提供简洁的基础实现，首次调用由对应框
 - 报告 median、MAD、P50、P95、有效带宽和相对 baseline 的 speedup。
 - 有效带宽按一次 BF16 读和一次 BF16 写估算：logical bytes = M * N * 4。它不是 NCU 测得的 DRAM 实际流量。
 
-结果写入 results/<GPU profile>/<timestamp>/results.json 和 samples.csv。
+公共计时、正确性和统计函数位于 `common/benchmark.py`。结果写入 `kernels/softmax/results/<GPU profile>/<timestamp>/results.json` 和 `samples.csv`。
 
 ## Nsight Compute
 

@@ -178,10 +178,10 @@ def time_implementations(torch, runners, config, stream):
 def run_profile_once(torch, name, shape, device):
     rows, columns = shape
     stream = torch.cuda.Stream(device=device)
-    x = torch.randn((rows, columns), device=device, dtype=torch.bfloat16)
-    y = torch.empty_like(x)
     module = load_implementation(name)
     with torch.cuda.stream(stream), torch.inference_mode():
+        x = torch.randn((rows, columns), device=device, dtype=torch.bfloat16)
+        y = torch.empty_like(x)
         runner = module.prepare(x, y, stream.cuda_stream)
         for _ in range(5):
             runner()

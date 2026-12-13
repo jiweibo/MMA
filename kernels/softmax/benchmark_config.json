@@ -3,7 +3,8 @@
   "implementations": [
     "cuda.softmax",
     "cuda.block_per_row",
-    "cute.softmax"
+    "cute.softmax",
+    "torch.softmax"
   ],
   "shapes": [
     [

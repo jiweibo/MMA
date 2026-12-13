@@ -205,6 +205,29 @@
       "artifacts": [
         "kernels/softmax/results/**/*.json"
       ]
+    },
+    "ncu-torch": {
+      "command": [
+        "bash",
+        "scripts/runrelay/run.sh",
+        "6000d",
+        "profile",
+        "torch.softmax",
+        "4096x1024"
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "GPU-REPLACE_WITH_UUID",
+        "TORCH_CUDA_ARCH_LIST": "12.0",
+        "CUTE_DSL_ARCH": "sm_120",
+        "MMA_GPU_PROFILE": "6000d-sm120"
+      },
+      "resources": [
+        "gpu:GPU-REPLACE_WITH_UUID"
+      ],
+      "resource_wait": 120,
+      "artifacts": [
+        "kernels/softmax/results/ncu/**/*"
+      ]
     }
   }
 }

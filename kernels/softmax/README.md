@@ -7,10 +7,9 @@
 ```text
 kernels/softmax/
   cuda/
-    softmax.py          # CUDA vectorized / 4 warps per CTA variant
-    softmax.cu          # corresponding CUDA source
-    block_per_row.py    # one CTA per row variant
-    block_per_row.cu
+    softmax.py          # shared CUDA loader for all variants
+    softmax.cu          # vectorized / 4 rows per CTA
+    block_per_row.cu    # one CTA per row
   cute/
     softmax.py          # CuTe DSL implementation
   triton/
@@ -33,7 +32,7 @@ The benchmark selects an individual implementation by `backend.variant`:
 - `triton.softmax`: Triton baseline.
 - `tilelang.softmax`: TileLang baseline.
 
-Each variant is independent. Add another CUDA kernel by adding a pair such as `cuda/my_variant.cu` and `cuda/my_variant.py`, then add `cuda.my_variant` to the config. The Python file only compiles/launches that kernel and exports `prepare(x, y, stream_ptr)`; the benchmark does not need to know CUDA implementation details.
+CUDA variants share one loader in `cuda/softmax.py`. Add a new `.cu` file, register its source and exported symbols in the `VARIANTS` table, and add `cuda.my_variant` to the config. DSL variants remain one Python file each and export `prepare(x, y, stream_ptr)`.
 
 The existing top-level `kernels/softmax/softmax.cu` on main contains FP32/FP16 bindings rather than the BF16 entry point used by this comparison. It is left untouched. The BF16 vectorized implementation from the prior experiment is kept in `cuda/softmax.cu`; the new block-per-row kernel is an independent baseline, not a measured winner.
 
@@ -51,6 +50,9 @@ python kernels/softmax/benchmark.py --impl cuda.softmax cuda.block_per_row
 # Compare any selected variants
 python kernels/softmax/benchmark.py --impl cuda.softmax cuda.block_per_row cute.softmax triton.softmax tilelang.softmax
 
+# Compile / JIT selected implementations and launch once
+python kernels/softmax/benchmark.py --build-only
+
 # Correctness only, no timing
 python kernels/softmax/benchmark.py --check-only
 
@@ -66,7 +68,7 @@ The implementation list and workload are in `benchmark_config.json`. Framework-s
 - Reference: `torch.softmax(x.float(), dim=-1).to(torch.bfloat16)`.
 - Small M additionally tests constant and wide-dynamic-range inputs.
 - Each round alternates implementation order to reduce order bias.
-- Default timing uses CUDA Graph; set `timing` to `eager` for direct launch-loop timing.
+- `timing=graph` and `timing=eager` are separate experiment modes. Graph capture failure is an error; rerun explicitly with `timing=eager` rather than mixing modes.
 - CUDA Events measure each sample; latency is normalized by the number of launches.
 - Reports median, MAD, P50, P95, logical effective bandwidth and speedup relative to the first configured implementation.
 - Logical traffic assumes one BF16 input read and one BF16 output write: `M * N * 4 bytes`. It is not physical DRAM traffic from NCU.
@@ -109,4 +111,4 @@ SM120 requires a CUDA Toolkit, PyTorch, CuTe DSL, Triton, TileLang and Nsight Co
 
 ## Validation boundary
 
-No GPU compilation, correctness run, NCU capture or performance result is claimed by this PR. H20 and RTX 6000D measurements must be collected on the actual devices.
+Build-only and check-only modes are available for debugging. Result JSON records source SHA256 hashes, Git commit and toolchain versions. No GPU compilation, correctness run, NCU capture or performance result is claimed by this PR. H20 and RTX 6000D measurements must be collected on the actual devices.

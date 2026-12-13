@@ -18,7 +18,13 @@
         "benchmarks/common/runrelay/run.sh",
         "h20",
         "preflight"
-      ]
+      ],
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "GPU-REPLACE_WITH_UUID",
+        "TORCH_CUDA_ARCH_LIST": "9.0",
+        "CUTE_DSL_ARCH": "sm_90",
+        "MMA_GPU_PROFILE": "h20"
+      }
     },
     "bench": {
       "command": [

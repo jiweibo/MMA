@@ -1,0 +1,15 @@
+{
+  "output_dir": "kernels/softmax/agents/results",
+  "candidates": [
+    {
+      "name": "handwritten.torch_native",
+      "path": "kernels/softmax/agents/examples/torch_softmax.py",
+      "entrypoint": "prepare",
+      "provenance": {
+        "kind": "handwritten",
+        "author": "MMA example",
+        "reviewed": true
+      }
+    }
+  ]
+}

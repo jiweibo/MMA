@@ -2,6 +2,26 @@
   "output_dir": "kernels/softmax/agents/results",
   "candidates": [
     {
+      "name": "handwritten.cuda_softmax",
+      "path": "kernels/softmax/cuda/softmax.py",
+      "entrypoint": "prepare",
+      "provenance": {
+        "kind": "handwritten",
+        "backend": "CUDA C++",
+        "reviewed": true
+      }
+    },
+    {
+      "name": "handwritten.triton_softmax",
+      "path": "kernels/softmax/triton/softmax.py",
+      "entrypoint": "prepare",
+      "provenance": {
+        "kind": "handwritten",
+        "backend": "Triton",
+        "reviewed": true
+      }
+    },
+    {
       "name": "handwritten.torch_native",
       "path": "kernels/softmax/agents/examples/torch_softmax.py",
       "entrypoint": "prepare",

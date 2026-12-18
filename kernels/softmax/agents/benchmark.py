@@ -181,6 +181,8 @@ def main():
     args = parser.parse_args()
 
     if args.worker_candidate:
+        if not args.allow_execution:
+            raise SystemExit("安全保护：worker 同样需要显式 --allow-execution。")
         candidate = json.loads(args.worker_candidate)
         worker(candidate, [tuple(map(int, s.lower().split("x"))) for s in args.shapes],
                vars(args), args.worker_output)
@@ -207,6 +209,7 @@ def main():
             "--worker-output", str(report_path),
             "--shapes", *[f"{m}x{n}" for m, n in shapes],
             "--device", str(args.device), "--timing", args.timing,
+            "--allow-execution",
         ]
         try:
             completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True,

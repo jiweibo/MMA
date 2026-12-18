@@ -14,7 +14,7 @@ SPEC.loader.exec_module(MODULE)
 class ManifestTests(unittest.TestCase):
     def test_example_manifest_loads_and_source_is_inside_repo(self):
         manifest, path = MODULE.load_manifest(HERE.parent / "candidates.json")
-        self.assertEqual(len(manifest["candidates"]), 1)
+        self.assertEqual(len(manifest["candidates"]), 3)
         self.assertTrue(path.is_file())
         self.assertTrue((MODULE.ROOT / manifest["candidates"][0]["path"]).is_file())
 

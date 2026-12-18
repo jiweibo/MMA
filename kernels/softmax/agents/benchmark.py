@@ -9,13 +9,11 @@ import datetime as dt
 import hashlib
 import importlib.util
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve()
 sys.path.insert(0, str(ROOT))
 
@@ -147,7 +145,19 @@ def worker(candidate, shapes, options, output_path):
             result["shapes"].append(item)
 
     result["status"] = "passed" if passed_shapes == len(shapes) else ("partial" if passed_shapes else "failed")
+    try:
+        git_commit = subprocess.check_output(
+            ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        git_commit = None
+    result["source_hashes"] = {
+        "candidate": result["source_sha256"],
+        "evaluator": sha256(HERE),
+        "common_benchmark": sha256(ROOT / "common" / "benchmark.py"),
+    }
     result["toolchain"] = {
+        "git_commit": git_commit,
         "python": sys.version.split()[0],
         "torch": torch.__version__,
         "cuda": torch.version.cuda,

@@ -28,8 +28,8 @@ Record provenance in each manifest entry: `kind`, `agent`, `model`,
 
 ## Offline checks
 
-The offline tests exercise manifest validation, source hashing, and ranking
-eligibility without importing candidate code or requiring CUDA:
+The offline tests exercise manifest validation and source hashing without importing candidate code or requiring
+CUDA:
 
 ```bash
 python -m unittest kernels.softmax.agents.test_agent_benchmark -v

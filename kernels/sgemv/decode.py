@@ -38,6 +38,8 @@ def parse(argv):
     p.add_argument("--context", type=int, default=8192, help="previous tokens per sequence")
     p.add_argument("--state-bytes", type=int, choices=[2, 4], default=4)
     p.add_argument("--peak-gbs", type=float, help="decimal memory bandwidth, GB/s")
+    p.add_argument("--peak-tflops", nargs="+", metavar="DTYPE=VALUE",
+                   help="optional dense TFLOP/s per active precision, requires --peak-gbs")
     p.add_argument("--decode-us", type=float, help="observed whole batch step time")
     p.add_argument("--evict-mib", type=positive, default=256)
     p.add_argument("--timing", choices=["graph", "eager"], default="graph")
@@ -58,9 +60,31 @@ def parse(argv):
     for v in [args.peak_gbs, args.decode_us]:
         if v is not None and not (math.isfinite(v) and v > 0):
             p.error("bandwidth and latency must be positive and finite")
+    if args.peak_tflops:
+        if not args.peak_gbs:
+            p.error("--peak-tflops requires --peak-gbs")
+        rates = {}
+        for pair in args.peak_tflops:
+            fmt, _, value = pair.partition("=")
+            try:
+                rate = float(value)
+            except ValueError:
+                p.error("expected --peak-tflops bf16=VALUE fp8=VALUE ...")
+            if (fmt not in ops.BACKENDS.values() or fmt in rates
+                    or not math.isfinite(rate) or rate <= 0):
+                p.error(f"invalid or duplicate dense peak: {pair}")
+            rates[fmt] = rate
+        required = {ops.BACKENDS[b] for b in args.backends for m in args.batches
+                    if not ops.unsupported(b, m, PROFILES[args.profile])}
+        if args.keep_head or args.keep_ba:
+            required.add("bf16")
+        if required - rates.keys():
+            p.error(f"missing dense TFLOP/s for {sorted(required - rates.keys())}")
+        args.peak_tflops = rates
     if args.decode_us is not None and (
         args.plan or args.only or len(args.batches) != 1 or len(args.backends) != 1
         or args.cache != ["cold"] or args.scope != "dynamic" or not args.peak_gbs
+        or ops.unsupported(args.backends[0], args.batches[0], PROFILES[args.profile])
     ):
         p.error("--decode-us requires a full dynamic run, one batch and backend, "
                 "--cache cold and --peak-gbs")
@@ -72,9 +96,9 @@ def plan(args):
     rows, bounds = [], []
     for batch, backend in product(args.batches, args.backends):
         dtype = ops.BACKENDS[backend]
-        bound = estimate(parts, batch, dtype, args.context, args.peak_gbs,
-                         args.state_bytes, args.keep_head, args.keep_ba)
         reason = ops.unsupported(backend, batch, PROFILES[args.profile])
+        bound = estimate(parts, batch, dtype, args.context, None if reason else args.peak_gbs,
+                         args.state_bytes, args.keep_head, args.keep_ba, args.peak_tflops)
         bounds.append(dict(backend=backend, unsupported=reason, **bound))
         for part, cache in product(parts, args.cache):
             if args.only and part.name not in args.only:
@@ -87,7 +111,7 @@ def plan(args):
             if reason:
                 row.update(status="SKIP", reason=reason, skip_kind="unsupported")
             rows.append(row)
-    return dict(model="Qwen/Qwen3.5-0.8B", revision=REVISION,
+    return dict(schema_version=2, model="Qwen/Qwen3.5-0.8B", revision=REVISION,
                 options={**vars(args), "output": str(args.output) if args.output else None},
                 theory=bounds, rows=rows)
 
@@ -118,7 +142,9 @@ def benchmark(t, args, report):
     with t.no_grad(), t.cuda.stream(stream):
         eviction = None
         if "cold" in args.cache:
-            eviction = t.zeros(args.evict_mib * 2**20, dtype=t.uint8, device="cuda")
+            # High entropy data avoids an easily compressible all-zero sweep.
+            eviction = t.randint(0, 256, (args.evict_mib * 2**20,), dtype=t.uint8,
+                                 device="cuda", generator=t.Generator(device="cuda").manual_seed(0))
         for i, part in enumerate(projections(args.layout)):
             group = [r for r in report["rows"] if r["name"] == part.name
                      and r["status"] == "PLAN"]
